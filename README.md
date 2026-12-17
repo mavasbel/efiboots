@@ -1,5 +1,8 @@
 # EFIBoots
 
+**Fork notice:** this repository is a reference copy of upstream and is not
+maintained here. See [FORK.md](FORK.md) for the fork record.
+
 Manage EFI boot loader entries with this simple GUI.
 
 This is how it looks on my machine:  
@@ -74,6 +77,88 @@ $ efiboots --disk /dev/sda --part 1
 You can also [report the issue](https://github.com/Elinvention/efibootmgr-gui/issues/new),
 so that I can improve the auto-detection algorithm.
 
+## Build from source
+
+Meson and Ninja build and install the application; the Nix shell provides both
+with the runtime libraries. These commands are the documented build procedure.
+They were not run while this documentation was consolidated.
+
+```
+meson setup build
+meson compile -C build
+./build/src/efiboots          # run from the build tree
+meson install -C build        # install
+```
+
+With Nix:
+
+```
+nix-shell                     # or: nix develop
+nix run .
+```
+
+`meson setup` needs `python3`, `gtk4`, `python3-gobject`, `meson >= 1.0` and
+`ninja`; the post-install steps need `glib-compile-schemas`,
+`desktop-file-validate`, `appstreamcli` and the icon cache tools.
+
+## Test
+
+The suites are plain `unittest` tests in `test/`:
+
+```
+python3 -m unittest discover test
+```
+
+The tests import `efiboots` as a top-level module while the package lives in
+`src/efiboots`, so run them with `src` on the path:
+
+```
+PYTHONPATH=src python3 -m unittest discover test
+```
+
+This command was not run while this documentation was consolidated.
+
+The build also registers three validation tests, run with `meson test -C build`:
+the desktop file, the AppStream metadata and the GSettings schema. They need
+`desktop-file-validate`, `appstreamcli` and `glib-compile-schemas`; each test is
+skipped when its tool is absent.
+
+## Layout
+
+```
+src/efiboots.in              launcher template: registers the GResource, starts the app
+src/efiboots/main.py         Gtk.Application, --disk/--part options, menubar, window
+src/efiboots/window.py       main window, list model, dialogs, root script, reboot
+src/efiboots/efibootmgr.py   efibootmgr output parsing, one parser per version
+src/efiboots/utils.py        subprocess wrapper, Flatpak detection, ESP detection
+src/efiboots/ctype.py        unused prototype that read EFI variables through ctypes
+src/efiboots/gtk/            Gtk.Template UI files, bundled as a GResource
+data/                        desktop entry, D-Bus service, GSettings schema, metainfo, icons
+po/                          gettext translations
+test/                        unittest suite; the *.test files hold sample efibootmgr output and no test reads them
+meson.build                  top-level build definitions; src/, data/ and po/ add their own
+nix/                         Nix derivation and development shell
+flake.nix, default.nix, shell.nix  Nix entry points
+ovh.elinvention.Efiboots.json  Flatpak manifest
+efiboots.spec                RPM spec file
+docs/                        fork documentation: architecture and decisions
+FORK.md                      fork record: upstream, fork point, purpose
+```
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md): product tree, architecture tree,
+  external dependencies and failure modes.
+- [docs/decisions.md](docs/decisions.md): binding decisions with date and commit.
+- [FORK.md](FORK.md): upstream, fork point, purpose and local change.
+- [AGENTS.md](AGENTS.md): project overview with the build and test commands.
+
 ## Contributing
 
 Contributions are welcome. Development happens on the ["main" branch](https://github.com/Elinvention/efibootmgr-gui/tree/main).
+
+## License
+
+GNU General Public License version 3 or later (GPL-3.0-or-later); the full text
+is in [LICENSE](LICENSE). Source files carry the SPDX identifier
+`GPL-3.0-or-later`.
